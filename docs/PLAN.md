@@ -539,6 +539,7 @@ experiments/
 analysis/        statistics and plotting (Python, pinned with uv)
 docs/            plan, research protocol, Paxos specification, design, bug log, results,
                  report, and the report's figures
+deliverables/    submitted proposal, term paper, and presentation (PDF, PowerPoint)
 ```
 
 Repository rules, including which crates may depend on which, are in `CONTRIBUTING.md`

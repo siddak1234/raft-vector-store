@@ -63,6 +63,13 @@ and the other `rvs` commands drive it.
 - [Bug log](docs/BUGLOG.md): bugs found during development
 - [Report](docs/REPORT.md): the final write-up
 
+Submitted course deliverables:
+
+- [Project proposal](deliverables/proposal.pdf) (PDF)
+- [Term paper](deliverables/term-paper.pdf) (PDF)
+- Term project presentation: [PDF](deliverables/presentation.pdf) ·
+  [PowerPoint](deliverables/presentation.pptx)
+
 ## License
 
 [MIT](LICENSE)

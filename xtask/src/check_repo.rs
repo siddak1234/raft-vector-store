@@ -21,6 +21,7 @@ const TOP_LEVEL: &[&str] = &[
     "README.md",
     "analysis",
     "crates",
+    "deliverables",
     "docs",
     "experiments",
     "rust-toolchain.toml",
@@ -30,8 +31,17 @@ const TOP_LEVEL: &[&str] = &[
 /// Raw experiment results. Files here may be added but never modified or deleted.
 const RESULTS_DIR: &str = "experiments/results/";
 
-/// Largest file allowed outside `RESULTS_DIR`.
+/// Largest file allowed outside `RESULTS_DIR` and `DELIVERABLES_DIR`.
 const MAX_FILE_BYTES: u64 = 1024 * 1024;
+
+/// The submitted course documents: proposal, term paper, and presentation.
+const DELIVERABLES_DIR: &str = "deliverables/";
+
+/// Largest file allowed in `DELIVERABLES_DIR`.
+const MAX_DELIVERABLE_BYTES: u64 = 8 * 1024 * 1024;
+
+/// File types allowed in `DELIVERABLES_DIR`.
+const DELIVERABLE_EXTENSIONS: &[&str] = &["pdf", "pptx"];
 
 /// Dataset and archive formats. Datasets are stored outside the repository.
 const DATA_EXTENSIONS: &[&str] = &[
@@ -196,19 +206,28 @@ fn check_crates_dir(files: &[RepoFile], packages: &[Package]) -> Vec<String> {
     problems.into_iter().collect()
 }
 
-/// Rule: no file over `MAX_FILE_BYTES` outside `RESULTS_DIR`.
+/// Rule: no file over `MAX_DELIVERABLE_BYTES` in `DELIVERABLES_DIR`, and no file over
+/// `MAX_FILE_BYTES` anywhere else outside `RESULTS_DIR`.
 fn check_file_sizes(files: &[RepoFile]) -> Vec<String> {
     files
         .iter()
         .filter(|file| !file.path.starts_with(RESULTS_DIR))
         .filter_map(|file| {
             let size = file.size?;
-            (size > MAX_FILE_BYTES).then(|| {
+            let (limit, scope) = if file.path.starts_with(DELIVERABLES_DIR) {
+                (
+                    MAX_DELIVERABLE_BYTES,
+                    format!("files in {DELIVERABLES_DIR}"),
+                )
+            } else {
+                (MAX_FILE_BYTES, format!("files outside {RESULTS_DIR}"))
+            };
+            (size > limit).then(|| {
                 format!(
-                    "`{}` is {} KiB; files outside {RESULTS_DIR} must be at most {} KiB",
+                    "`{}` is {} KiB; {scope} must be at most {} KiB",
                     file.path,
                     size / 1024,
-                    MAX_FILE_BYTES / 1024
+                    limit / 1024
                 )
             })
         })
@@ -216,7 +235,7 @@ fn check_file_sizes(files: &[RepoFile]) -> Vec<String> {
 }
 
 /// Rule: no datasets, archives, scripts, or notebooks; Python only in `analysis/`; only
-/// Markdown and images in `docs/`.
+/// Markdown and images in `docs/`; only PDF and PowerPoint files in `deliverables/`.
 fn check_file_types(files: &[RepoFile]) -> Vec<String> {
     let mut problems = Vec::new();
     for file in files {
@@ -245,6 +264,11 @@ fn check_file_types(files: &[RepoFile]) -> Vec<String> {
         } else if path.starts_with("docs/") && !DOC_EXTENSIONS.contains(&extension) {
             problems.push(format!(
                 "`{path}`: docs/ may contain only Markdown, PNG, and SVG files"
+            ));
+        } else if path.starts_with(DELIVERABLES_DIR) && !DELIVERABLE_EXTENSIONS.contains(&extension)
+        {
+            problems.push(format!(
+                "`{path}`: {DELIVERABLES_DIR} may contain only PDF and PowerPoint files"
             ));
         }
     }
@@ -493,6 +517,7 @@ mod tests {
             "README.md",
             ".github/workflows/ci.yml",
             "crates/raft/src/lib.rs",
+            "deliverables/term-paper.pdf",
         ]);
         assert!(check_top_level(&ok).is_empty());
     }
@@ -539,12 +564,31 @@ mod tests {
     }
 
     #[test]
+    fn file_sizes_allow_deliverables_up_to_their_own_limit() {
+        let checked = [
+            RepoFile {
+                path: "deliverables/presentation.pdf".to_string(),
+                size: Some(MAX_DELIVERABLE_BYTES),
+            },
+            RepoFile {
+                path: "deliverables/huge.pdf".to_string(),
+                size: Some(MAX_DELIVERABLE_BYTES + 1),
+            },
+        ];
+        let problems = check_file_sizes(&checked);
+        assert_eq!(problems.len(), 1);
+        assert!(problems[0].contains("deliverables/huge.pdf"));
+    }
+
+    #[test]
     fn file_types_accept_expected_files() {
         let ok = files(&[
             "crates/raft/src/lib.rs",
             "analysis/plots.py",
             "docs/PLAN.md",
             "docs/figure.svg",
+            "deliverables/term-paper.pdf",
+            "deliverables/presentation.pptx",
         ]);
         assert!(check_file_types(&ok).is_empty());
     }
@@ -557,8 +601,10 @@ mod tests {
             "analysis/explore.ipynb",
             "crates/sim/generate.py",
             "docs/notes.txt",
+            "docs/report.pdf",
+            "deliverables/notes.md",
         ]);
-        assert_eq!(check_file_types(&bad).len(), 5);
+        assert_eq!(check_file_types(&bad).len(), 7);
     }
 
     #[test]

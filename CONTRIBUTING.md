@@ -23,6 +23,7 @@ and CI runs it on every push to `main`.
 | `experiments/results/` | Raw results, written only by the experiment runner |
 | `analysis/` | Python statistics and figures |
 | `docs/` | Plan, research protocol, specifications, bug log, results, report, and the report's figures |
+| `deliverables/` | The submitted course documents: proposal, term paper, and presentation (PDF and PowerPoint) |
 
 Besides these folders, the top level holds only `.cargo/`, `.github/`, `.gitignore`,
 `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `LICENSE`, `README.md`, and this file.
@@ -86,11 +87,13 @@ in `docs/BUGLOG.md` when it is fixed. The bug log is metric M20.
 
 1. Only the top-level entries listed under Layout exist.
 2. Every folder in `crates/` is a workspace crate.
-3. No file is larger than 1 MiB outside `experiments/results/`.
+3. No file is larger than 1 MiB outside `experiments/results/` and `deliverables/`, and no
+   file in `deliverables/` is larger than 8 MiB.
 4. No datasets or archives (`.hdf5`, `.h5`, `.npy`, `.npz`, `.fvecs`, `.ivecs`, `.zip`,
    `.tar`, `.gz`, `.tgz`) anywhere.
 5. No shell scripts or notebooks anywhere, and Python files only in `analysis/`.
-6. `docs/` contains only Markdown, PNG, and SVG files.
+6. `docs/` contains only Markdown, PNG, and SVG files, and `deliverables/` only PDF and
+   PowerPoint files.
 7. Files already committed under `experiments/results/` are not modified, renamed, or
    deleted.
 8. Crate dependencies follow the rules above.
